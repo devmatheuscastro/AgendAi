@@ -8,7 +8,7 @@ import psycopg
 from psycopg.rows import dict_row
 import time
 from contextlib import contextmanager
-from datetime import datetime, date, time as clock_time, timezone
+from datetime import datetime, date, time as clock_time, timedelta, timezone
 from pathlib import Path
 
 from config import database_options
@@ -198,6 +198,12 @@ def validate_day(day):
         raise DomainError('Data inválida.')
 
 
+def patient_can_cancel(appointment, now=None):
+    start = datetime.fromisoformat(appointment['date']+'T'+appointment['time'])
+    current_time = datetime.now() if now is None else now
+    return start - current_time >= timedelta(hours=1)
+
+
 def book(user, data):
     require(user, {'paciente','atendente'})
     doc, day, hour = data['doctor'], data['date'], data['time']
@@ -247,6 +253,8 @@ def cancel(user, ident):
         if db.execute('SELECT 1 FROM encounters WHERE appointment_id=%s AND completed_at IS NOT NULL', (ident,)).fetchone():
             raise DomainError('Consultas realizadas não podem ser canceladas.', 409)
         if appointment['status']=='Confirmado':
+            if user['role']=='paciente' and not patient_can_cancel(appointment):
+                raise DomainError('Pacientes só podem cancelar até 1 hora antes da consulta. Entre em contato com a clínica.', 409)
             db.execute("UPDATE appointments SET status='Cancelado',cancelled_by=%s,cancelled_at=CURRENT_TIMESTAMP WHERE id=%s", (user['id'],ident))
             audit(db,user['id'],'appointment.cancel',ident)
         return appointment['doctor']

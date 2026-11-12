@@ -76,7 +76,7 @@ O perfil é identificado pela conta. Profissionais e atendentes começam com a s
 
 - Cadastro público apenas de pacientes. Admin cadastra profissionais e atendentes com senha inicial.
 - Login, logout e alteração de senha. Hash PBKDF2-SHA256, salt individual, sessões de 8 horas, limitação de tentativas e proteção CSRF.
-- Paciente consulta profissionais, agenda, cancela e vê apenas suas consultas.
+- Paciente consulta profissionais, agenda, cancela até 1 hora antes e vê apenas suas consultas.
 - Profissional acessa sua própria agenda e disponibilidade.
 - Atendente escolhe o médico, consulta o calendário e configura sua rotina ou exceções. Agenda para pacientes existentes ou cria uma conta com senha inicial para pacientes novos. A senha inicial deve ser entregue ao paciente fora da plataforma.
 - Admin desliga funcionários, revogando sessões e retirando profissionais da busca. Consultas existentes são preservadas para a recepção.

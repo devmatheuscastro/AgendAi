@@ -139,7 +139,10 @@ def appointments(user, agenda=False):
         display_name = h(a["patient"]) if agenda or user["role"] == "atendente" else h(d["name"])
         content += f'<article class="appointment"><div class="date-tile"><strong>{a["date"][-2:]}</strong><small>{fmt(a["date"])[3:10]}</small></div><img class="appointment-photo" src="/static/doctors/{d["photo"]}" alt=""><div class="appointment-detail"><h3>{display_name}</h3><p>{h(d["specialty"])} · <b>{a["time"]}</b> · {fmt(a["date"])}</p><p><b>Motivo:</b> {h(a["reason"])}</p>{description}</div><div class="appointment-actions"><span class="status {"cancelled" if a["status"] != "Confirmado" else ""}">{a["status"]}</span>'
         if a['status'] == 'Confirmado':
-            content += f'<form method="post" action="/cancelar"><input type="hidden" name="id" value="{a["id"]}"><button class="danger" onclick="return confirm(\'Cancelar esta consulta?\')">Cancelar consulta</button></form>'
+            if user['role'] != 'paciente' or backend.patient_can_cancel(a):
+                content += f'<form method="post" action="/cancelar"><input type="hidden" name="id" value="{a["id"]}"><button class="danger" onclick="return confirm(\'Cancelar esta consulta?\')">Cancelar consulta</button></form>'
+            else:
+                content += '<span class="muted">Prazo para cancelamento encerrado (mínimo de 1 hora).</span>'
         content += '</div></article>'
     return content + ('' if items else '<div class="empty">◷<h3>Sua agenda começa aqui.</h3><p>Os agendamentos aparecerão neste espaço.</p></div>') + '</section>'
 
@@ -443,8 +446,9 @@ if __name__ == '__main__':
     parser.add_argument('--port', type=int, default=8765)
     args = parser.parse_args()
 
-    host = os.getenv('HOST', '0.0.0.0')
+    host = os.getenv('HOST', '127.0.0.1')
     port = int(os.getenv('PORT', args.port))
+    display_host = '127.0.0.1' if host in {'0.0.0.0', '::', '::0'} else host
 
     try:
         backend.initialize()
@@ -461,7 +465,7 @@ if __name__ == '__main__':
     except OSError as exc:
         raise SystemExit(f'Não foi possível iniciar na porta {port}: {exc}. Tente --port 8766')
 
-    print(f'AgendAí disponível em http://{host}:{port} — Ctrl+C para encerrar.', flush=True)
+    print(f'AgendAí disponível em http://{display_host}:{port} — Ctrl+C para encerrar.', flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
